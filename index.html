@@ -25,15 +25,17 @@ label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
 .info a{color:var(--accent);font-weight:600;text-decoration:none;font-size:.86rem}
+.card.hide{display:none}
 .foot{margin-top:18px;color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>配信チェッカー</h1>
-  <p class="sub">配信中の人は自動で上に並び、画面が再生されます（音はミュート）</p>
+  <p class="sub">配信中の人は赤い枠になり、画面が自動で再生されます（音はミュート）</p>
   <div class="bar">
     <label><input type="checkbox" id="auto" checked> 配信中を自動再生</label>
+    <label><input type="checkbox" id="onlyLive"> 配信中だけ表示</label>
     <span id="count" class="sub" style="margin:0"></span>
   </div>
   <div class="grid" id="grid"></div>
@@ -55,6 +57,11 @@ var S=[
 var grid=document.getElementById("grid"),auto=document.getElementById("auto"),countEl=document.getElementById("count");
 var parent=location.hostname;
 var cards={},liveSet={};
+var onlyLive=document.getElementById("onlyLive");
+function applyFilter(){
+  S.forEach(function(s){var c=cards[s.l];c.el.classList.toggle("hide",onlyLive.checked&&c.off===true)});
+}
+onlyLive.addEventListener("change",applyFilter);
 function updateCount(){var n=Object.keys(liveSet).length;countEl.textContent="配信中 "+n+" / "+S.length}
 S.forEach(function(s){
   var c=document.createElement("div");c.className="card";
@@ -75,12 +82,15 @@ if(!parent){
     var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
     cd.player=p;
     p.addEventListener(Twitch.Player.ONLINE,function(){
-      liveSet[s.l]=1;cd.el.classList.add("live");cd.pill.textContent="配信中";
-      grid.insertBefore(cd.el,grid.firstChild);updateCount();
+      if(liveSet[s.l])return;
+      liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
+      updateCount();applyFilter();
       if(auto.checked){p.setMuted(true);p.play()}
     });
     p.addEventListener(Twitch.Player.OFFLINE,function(){
-      delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";updateCount();
+      if(cd.off)return;
+      cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
+      updateCount();applyFilter();
     });
   });
   auto.addEventListener("change",function(){
