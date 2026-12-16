@@ -9,46 +9,58 @@
 @media (prefers-color-scheme:dark){:root{--bg:#121019;--surface:#1b1826;--fg:#ece8f4;--muted:#9a93ab;--line:#2f2a3d;--accent:#a68bff;--live:#ff4d63;--off:#6f6980;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:6px}
-.wrap{margin:0}
 h1{font-size:1rem;margin:0}
 .sub{color:var(--muted);margin:0}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px;min-height:30px}
 label{display:flex;gap:5px;align-items:center;cursor:pointer;font-size:.85rem}
+button{font:inherit;font-size:.85rem;cursor:pointer}
+.btn{font-weight:700;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:3px 12px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.editbox{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+body.edit .editbox{display:flex}
+.editbox input{font:inherit;font-size:.9rem;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 180px}
+.msg{font-size:.82rem;color:var(--muted);flex:1 1 100%}
+.msg.err{color:var(--live)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--off);border-radius:4px;overflow:hidden;min-width:0}
 .card.live{border-top-color:var(--live)}
+.card.hide{display:none}
 .screen{position:relative;aspect-ratio:16/9;max-height:calc((100dvh - 86px)/2);background:#000}
 .screen iframe,.screen .ph{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ph{display:flex;align-items:center;justify-content:center;color:#cfc9dc;font-weight:700;background:#17141f}
-.info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;flex-wrap:nowrap;font-size:.85rem}
-.name{font-weight:700}
-.pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;font-size:.85rem}
+.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
-.info a{color:var(--accent);font-weight:600;text-decoration:none;font-size:.86rem}
-.card.hide{display:none}
-#refresh{font:inherit;font-weight:700;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:6px 16px;cursor:pointer}
+.info a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.del{display:none;background:transparent;color:var(--live);border:1px solid var(--live);border-radius:6px;padding:1px 8px;white-space:nowrap}
+body.edit .del{display:inline-block}
 .foot{margin:6px 0 0;color:var(--muted);font-size:.8rem}
 .foot:empty{display:none}
-.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#refresh{padding:3px 12px;font-size:.85rem}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="bar">
-    <h1>配信チェッカー</h1>
-    <label><input type="checkbox" id="auto" checked> 配信中を自動再生</label>
-    <label><input type="checkbox" id="onlyLive"> 配信中だけ表示</label>
-    <button id="refresh" type="button">更新</button>
-    <span id="count" class="sub" style="margin:0"></span>
-    <span id="stamp" class="sub" style="margin:0"></span>
-  </div>
-  <div class="grid" id="grid"></div>
-  <p class="foot"></p>
+<div class="bar">
+  <h1>配信チェッカー</h1>
+  <label><input type="checkbox" id="auto" checked> 配信中を自動再生</label>
+  <label><input type="checkbox" id="onlyLive"> 配信中だけ表示</label>
+  <button id="refresh" class="btn" type="button">更新</button>
+  <button id="editBtn" class="btn ghost" type="button">編集</button>
+  <span id="count" class="sub"></span>
+  <span id="stamp" class="sub"></span>
 </div>
+<div class="editbox" id="editbox">
+  <input id="newId" type="text" placeholder="チャンネル名 または Twitchのアドレス" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <input id="newName" type="text" placeholder="表示名（空なら自動）">
+  <button id="addBtn" class="btn" type="button">追加</button>
+  <button id="resetBtn" class="btn ghost" type="button">最初の10人に戻す</button>
+  <span id="msg" class="msg">各画面の「削除」で消せます。追加・削除はこの端末に保存されます。</span>
+</div>
+<div class="grid" id="grid"></div>
+<p class="foot"></p>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 <script>
-var S=[
+var DEFAULTS=[
  {n:"加藤純一",l:"kato_junichi0817"},
  {n:"あっさりしょこ",l:"assarisyoko1"},
  {n:"バトラ",l:"batora324"},
@@ -60,20 +72,135 @@ var S=[
  {n:"ｲｼ",l:"ishi_smiley"},
  {n:"あゆたろう",l:"ayutarochan"}
 ];
+var KEY="haishin.list.v1";
+var LOGIN=/^[a-z0-9_]{3,25}$/i;
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){
+      var a=JSON.parse(raw);
+      if(Array.isArray(a)){
+        var ok=a.filter(function(o){return o&&typeof o.l==="string"&&LOGIN.test(o.l)}).map(function(o){return {n:String(o.n||o.l).slice(0,40),l:o.l.toLowerCase()}});
+        return ok;
+      }
+    }
+  }catch(e){}
+  return DEFAULTS.map(function(o){return {n:o.n,l:o.l}});
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+var S=load();
 var grid=document.getElementById("grid"),auto=document.getElementById("auto"),countEl=document.getElementById("count");
+var onlyLive=document.getElementById("onlyLive"),stampEl=document.getElementById("stamp"),msg=document.getElementById("msg");
 var parent=location.hostname;
 var cards={},liveSet={};
-var onlyLive=document.getElementById("onlyLive");
-function applyFilter(){
-  S.forEach(function(s){var c=cards[s.l];c.el.classList.toggle("hide",onlyLive.checked&&c.off===true)});
-}
-onlyLive.addEventListener("change",applyFilter);
-var stampEl=document.getElementById("stamp");
+
 function stampNow(){
   var d=new Date();
   stampEl.textContent="最終確認 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
 }
-stampNow();
+function updateCount(){countEl.textContent="配信中 "+Object.keys(liveSet).length+" / "+S.length}
+function applyFilter(){
+  S.forEach(function(s){var c=cards[s.l];if(c)c.el.classList.toggle("hide",onlyLive.checked&&c.off===true)});
+}
+function setMsg(t,err){msg.textContent=t;msg.className="msg"+(err?" err":"")}
+
+function createCard(s){
+  var el=document.createElement("div");el.className="card";
+  el.innerHTML='<div class="screen" id="p-'+s.l+'"><div class="ph">確認中…</div></div>'+
+    '<div class="info"><span class="name"></span><span class="pill">確認中</span>'+
+    '<a target="_blank" rel="noopener">Twitchで開く</a><button class="del" type="button">削除</button></div>';
+  el.querySelector(".name").textContent=s.n;
+  var a=el.querySelector("a");a.href="https://www.twitch.tv/"+encodeURIComponent(s.l);
+  grid.appendChild(el);
+  var cd={el:el,pill:el.querySelector(".pill"),player:null,off:undefined};
+  cards[s.l]=cd;
+
+  var del=el.querySelector(".del"),timer=null;
+  del.addEventListener("click",function(){
+    if(!timer){
+      del.textContent="本当に削除";
+      timer=setTimeout(function(){del.textContent="削除";timer=null},3000);
+      return;
+    }
+    clearTimeout(timer);removeStreamer(s.l);
+  });
+
+  if(!parent||typeof Twitch==="undefined")return;
+  var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
+  cd.player=p;
+  p.addEventListener(Twitch.Player.ONLINE,function(){
+    if(liveSet[s.l])return;
+    liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
+    updateCount();applyFilter();stampNow();
+    if(auto.checked){p.setMuted(true);p.play()}
+  });
+  function goOffline(){
+    if(cd.off)return;
+    cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
+    updateCount();applyFilter();stampNow();
+  }
+  p.addEventListener(Twitch.Player.OFFLINE,goOffline);
+  p.addEventListener(Twitch.Player.ENDED,goOffline);
+}
+
+function removeStreamer(l){
+  var i=S.findIndex(function(s){return s.l===l});
+  if(i<0)return;
+  var name=S[i].n;
+  S.splice(i,1);save();
+  var c=cards[l];if(c&&c.el.parentNode)c.el.parentNode.removeChild(c.el);
+  delete cards[l];delete liveSet[l];
+  updateCount();setMsg(name+" を削除しました");
+}
+
+function parseLogin(t){
+  t=String(t||"").trim();
+  var m=t.match(/twitch\.tv\/([A-Za-z0-9_]+)/i);
+  if(m)t=m[1];
+  t=t.replace(/^@/,"");
+  return t;
+}
+function addStreamer(){
+  var idEl=document.getElementById("newId"),nameEl=document.getElementById("newName");
+  var l=parseLogin(idEl.value).toLowerCase();
+  if(!LOGIN.test(l)){setMsg("チャンネル名は英数字とアンダースコアの3〜25文字です。Twitchのアドレスをそのまま貼ってもOKです。",true);return}
+  if(cards[l]){setMsg("すでに追加されています",true);return}
+  var n=nameEl.value.trim()||l;
+  var s={n:n.slice(0,40),l:l};
+  S.push(s);save();createCard(s);
+  idEl.value="";nameEl.value="";
+  updateCount();applyFilter();setMsg(s.n+" を追加しました");
+}
+
+S.forEach(createCard);
+updateCount();stampNow();
+if(!parent){
+  document.querySelector(".foot").textContent="このファイルはWebサーバー（localhostやGitHub Pagesなど）で開いてください。file:// ではTwitchの画面が表示されません。";
+}
+
+document.getElementById("addBtn").addEventListener("click",addStreamer);
+document.getElementById("newId").addEventListener("keydown",function(e){if(e.key==="Enter")addStreamer()});
+document.getElementById("newName").addEventListener("keydown",function(e){if(e.key==="Enter")addStreamer()});
+document.getElementById("editBtn").addEventListener("click",function(){
+  var on=document.body.classList.toggle("edit");
+  this.textContent=on?"編集を終える":"編集";
+});
+var resetBtn=document.getElementById("resetBtn"),resetTimer=null;
+resetBtn.addEventListener("click",function(){
+  if(!resetTimer){
+    resetBtn.textContent="本当に戻す";
+    resetTimer=setTimeout(function(){resetBtn.textContent="最初の10人に戻す";resetTimer=null},3000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  try{localStorage.removeItem(KEY)}catch(e){}
+  location.reload();
+});
+onlyLive.addEventListener("change",applyFilter);
+auto.addEventListener("change",function(){
+  Object.keys(liveSet).forEach(function(l){var p=cards[l]&&cards[l].player;if(!p)return;if(auto.checked){p.setMuted(true);p.play()}else{p.pause()}});
+});
 document.getElementById("refresh").addEventListener("click",function(){location.reload()});
 var hiddenAt=0;
 document.addEventListener("visibilitychange",function(){
@@ -82,45 +209,8 @@ document.addEventListener("visibilitychange",function(){
 });
 window.addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
 setInterval(function(){
-  if(!document.hidden&&Object.keys(liveSet).length===0)location.reload();
+  if(!document.hidden&&!document.body.classList.contains("edit")&&Object.keys(liveSet).length===0)location.reload();
 },180000);
-function updateCount(){var n=Object.keys(liveSet).length;countEl.textContent="配信中 "+n+" / "+S.length}
-S.forEach(function(s){
-  var c=document.createElement("div");c.className="card";
-  c.innerHTML='<div class="screen" id="p-'+s.l+'"><div class="ph">確認中…</div></div>'+
-    '<div class="info"><span class="name"></span><span class="pill">確認中</span>'+
-    '<a target="_blank" rel="noopener">Twitchで開く</a></div>';
-  c.querySelector(".name").textContent=s.n;
-  var a=c.querySelector("a");a.href="https://www.twitch.tv/"+encodeURIComponent(s.l);
-  grid.appendChild(c);
-  cards[s.l]={el:c,pill:c.querySelector(".pill"),player:null};
-});
-updateCount();
-if(!parent){
-  document.querySelector(".foot").textContent="このファイルはWebサーバー（localhostやGitHub Pagesなど）で開いてください。file:// ではTwitchの画面が表示されません。";
-}else{
-  S.forEach(function(s){
-    var cd=cards[s.l];
-    var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
-    cd.player=p;
-    p.addEventListener(Twitch.Player.ONLINE,function(){
-      if(liveSet[s.l])return;
-      liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
-      updateCount();applyFilter();stampNow();
-      if(auto.checked){p.setMuted(true);p.play()}
-    });
-    function goOffline(){
-      if(cd.off)return;
-      cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
-      updateCount();applyFilter();stampNow();
-    }
-    p.addEventListener(Twitch.Player.OFFLINE,goOffline);
-    p.addEventListener(Twitch.Player.ENDED,goOffline);
-  });
-  auto.addEventListener("change",function(){
-    Object.keys(liveSet).forEach(function(l){var p=cards[l].player;if(auto.checked){p.setMuted(true);p.play()}else{p.pause()}});
-  });
-}
 </script>
 </body>
 </html>
