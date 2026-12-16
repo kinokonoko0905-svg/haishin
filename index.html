@@ -26,6 +26,7 @@ label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
 .info a{color:var(--accent);font-weight:600;text-decoration:none;font-size:.86rem}
 .card.hide{display:none}
+#refresh{font:inherit;font-weight:700;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:6px 16px;cursor:pointer}
 .foot{margin-top:18px;color:var(--muted);font-size:.8rem}
 </style>
 </head>
@@ -36,7 +37,9 @@ label{display:flex;gap:6px;align-items:center;cursor:pointer}
   <div class="bar">
     <label><input type="checkbox" id="auto" checked> 配信中を自動再生</label>
     <label><input type="checkbox" id="onlyLive"> 配信中だけ表示</label>
+    <button id="refresh" type="button">更新</button>
     <span id="count" class="sub" style="margin:0"></span>
+    <span id="stamp" class="sub" style="margin:0"></span>
   </div>
   <div class="grid" id="grid"></div>
   <p class="foot">配信状況はTwitch公式プレーヤーが返す情報なので確実です。ｲｼのチャンネル名は ishi_smiley と推定しています。</p>
@@ -62,6 +65,22 @@ function applyFilter(){
   S.forEach(function(s){var c=cards[s.l];c.el.classList.toggle("hide",onlyLive.checked&&c.off===true)});
 }
 onlyLive.addEventListener("change",applyFilter);
+var stampEl=document.getElementById("stamp");
+function stampNow(){
+  var d=new Date();
+  stampEl.textContent="最終確認 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+stampNow();
+document.getElementById("refresh").addEventListener("click",function(){location.reload()});
+var hiddenAt=0;
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){hiddenAt=Date.now()}
+  else if(hiddenAt&&Date.now()-hiddenAt>60000){location.reload()}
+});
+window.addEventListener("pageshow",function(e){if(e.persisted)location.reload()});
+setInterval(function(){
+  if(!document.hidden&&Object.keys(liveSet).length===0)location.reload();
+},180000);
 function updateCount(){var n=Object.keys(liveSet).length;countEl.textContent="配信中 "+n+" / "+S.length}
 S.forEach(function(s){
   var c=document.createElement("div");c.className="card";
@@ -84,14 +103,16 @@ if(!parent){
     p.addEventListener(Twitch.Player.ONLINE,function(){
       if(liveSet[s.l])return;
       liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
-      updateCount();applyFilter();
+      updateCount();applyFilter();stampNow();
       if(auto.checked){p.setMuted(true);p.play()}
     });
-    p.addEventListener(Twitch.Player.OFFLINE,function(){
+    function goOffline(){
       if(cd.off)return;
       cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
-      updateCount();applyFilter();
-    });
+      updateCount();applyFilter();stampNow();
+    }
+    p.addEventListener(Twitch.Player.OFFLINE,goOffline);
+    p.addEventListener(Twitch.Player.ENDED,goOffline);
   });
   auto.addEventListener("change",function(){
     Object.keys(liveSet).forEach(function(l){var p=cards[l].player;if(auto.checked){p.setMuted(true);p.play()}else{p.pause()}});
