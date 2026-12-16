@@ -8,33 +8,35 @@
 :root{--bg:#f3f1f5;--surface:#fff;--fg:#1b1822;--muted:#6c6678;--line:#ddd8e4;--accent:#6a3fd6;--live:#e0243a;--off:#8b8597}
 @media (prefers-color-scheme:dark){:root{--bg:#121019;--surface:#1b1826;--fg:#ece8f4;--muted:#9a93ab;--line:#2f2a3d;--accent:#a68bff;--live:#ff4d63;--off:#6f6980;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:20px 16px 40px}
-.wrap{max-width:1100px;margin:0 auto}
-h1{font-size:1.6rem;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 14px}
-.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.grid{display:grid;grid-template-columns:1fr;gap:20px}
-.card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--off);border-radius:6px;overflow:hidden;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:6px}
+.wrap{margin:0}
+h1{font-size:1rem;margin:0}
+.sub{color:var(--muted);margin:0}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px;min-height:30px}
+label{display:flex;gap:5px;align-items:center;cursor:pointer;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--off);border-radius:4px;overflow:hidden;min-width:0}
 .card.live{border-top-color:var(--live)}
-.screen{position:relative;aspect-ratio:16/9;background:#000}
+.screen{position:relative;aspect-ratio:16/9;max-height:calc((100dvh - 86px)/2);background:#000}
 .screen iframe,.screen .ph{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ph{display:flex;align-items:center;justify-content:center;color:#cfc9dc;font-weight:700;background:#17141f}
-.info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;flex-wrap:nowrap;font-size:.85rem}
 .name{font-weight:700}
 .pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
 .info a{color:var(--accent);font-weight:600;text-decoration:none;font-size:.86rem}
 .card.hide{display:none}
 #refresh{font:inherit;font-weight:700;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:6px 16px;cursor:pointer}
-.foot{margin-top:18px;color:var(--muted);font-size:.8rem}
+.foot{margin:6px 0 0;color:var(--muted);font-size:.8rem}
+.foot:empty{display:none}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#refresh{padding:3px 12px;font-size:.85rem}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>配信チェッカー</h1>
-  <p class="sub">配信中の人は赤い枠になり、画面が自動で再生されます（音はミュート）</p>
   <div class="bar">
+    <h1>配信チェッカー</h1>
     <label><input type="checkbox" id="auto" checked> 配信中を自動再生</label>
     <label><input type="checkbox" id="onlyLive"> 配信中だけ表示</label>
     <button id="refresh" type="button">更新</button>
@@ -42,7 +44,7 @@ label{display:flex;gap:6px;align-items:center;cursor:pointer}
     <span id="stamp" class="sub" style="margin:0"></span>
   </div>
   <div class="grid" id="grid"></div>
-  <p class="foot">配信状況はTwitch公式プレーヤーが返す情報なので確実です。ｲｼのチャンネル名は ishi_smiley と推定しています。</p>
+  <p class="foot"></p>
 </div>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 <script>
