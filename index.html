@@ -155,6 +155,8 @@ function updateLinkUI(){
   if(parent){document.querySelector(".foot").textContent=linked?"":"配信していない人の前回の配信を出すには、「編集」からTwitch連携を設定してください。"}
 }
 
+var MAXPLAY=4;
+function playingCount(){var n=0;Object.keys(cards).forEach(function(l){if(cards[l].autoed&&liveSet[l])n++});return n}
 function stampNow(){
   var d=new Date();
   stampEl.textContent="最終確認 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
@@ -193,7 +195,15 @@ function createCard(s){
     if(liveSet[s.l])return;
     liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
     updateCount();applyFilter();stampNow();
-    if(auto.checked){p.setMuted(true);p.play()}
+    if(auto.checked&&playingCount()<MAXPLAY){cd.autoed=true;p.setMuted(true);p.play()}
+  });
+  p.addEventListener(Twitch.Player.PLAYING,function(){
+    if(cd.qset)return;cd.qset=true;
+    try{
+      var qs=p.getQualities()||[],pick=null;
+      qs.forEach(function(q){var n=String(q.name||q.group||q);if(!pick&&/480|360/.test(n))pick=q.name||q.group||q});
+      if(pick)p.setQuality(pick);
+    }catch(e){}
   });
   function goOffline(){
     if(cd.off)return;
@@ -270,7 +280,7 @@ resetBtn.addEventListener("click",function(){
 });
 onlyLive.addEventListener("change",applyFilter);
 auto.addEventListener("change",function(){
-  Object.keys(liveSet).forEach(function(l){var p=cards[l]&&cards[l].player;if(!p)return;if(auto.checked){p.setMuted(true);p.play()}else{p.pause()}});
+  Object.keys(liveSet).forEach(function(l){var p=cards[l]&&cards[l].player;if(!p)return;if(auto.checked){if(playingCount()<MAXPLAY){cards[l].autoed=true;p.setMuted(true);p.play()}}else{cards[l].autoed=false;p.pause()}});
 });
 document.getElementById("refresh").addEventListener("click",function(){location.reload()});
 var hiddenAt=0;
