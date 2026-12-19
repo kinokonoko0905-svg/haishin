@@ -36,6 +36,8 @@ body.edit .editbox{display:flex}
 .pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
 .info a{color:var(--fg);font-weight:600;text-decoration:underline;white-space:nowrap}
+.rl{display:none;background:transparent;color:var(--fg);border:1px solid var(--fg);padding:1px 8px;white-space:nowrap}
+.live .rl{display:inline-block}
 .del{display:none;background:transparent;color:var(--live);border:1px solid var(--live);border-radius:6px;padding:1px 8px;white-space:nowrap}
 body.edit .del{display:inline-block}
 .foot{margin:6px 0 0;color:var(--muted);font-size:.8rem}
@@ -172,7 +174,7 @@ function createCard(s){
   var el=document.createElement("div");el.className="card";
   el.innerHTML='<div class="screen" id="p-'+s.l+'"><div class="ph">確認中…</div></div>'+
     '<div class="info"><span class="name"></span><span class="pill">確認中</span>'+
-    '<a target="_blank" rel="noopener">Twitchで開く</a><button class="del" type="button">削除</button></div>';
+    '<button class="rl" type="button">再読込</button><a target="_blank" rel="noopener">Twitchで開く</a><button class="del" type="button">削除</button></div>';
   el.querySelector(".name").textContent=s.n;
   var a=el.querySelector("a");a.href="https://www.twitch.tv/"+encodeURIComponent(s.l);
   grid.appendChild(el);
@@ -190,30 +192,45 @@ function createCard(s){
   });
 
   if(!parent||typeof Twitch==="undefined")return;
-  var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
-  cd.player=p;
-  p.addEventListener(Twitch.Player.ONLINE,function(){
-    if(liveSet[s.l])return;
-    liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
-    updateCount();applyFilter();stampNow();
-    if(auto.checked&&playingCount()<MAXPLAY){cd.autoed=true;p.setMuted(true);p.play()}
-  });
-  p.addEventListener(Twitch.Player.PLAYING,function(){
-    if(cd.qset)return;cd.qset=true;
-    try{
-      var qs=p.getQualities()||[],pick=null;
-      qs.forEach(function(q){var n=String(q.name||q.group||q);if(!pick&&/480|360/.test(n))pick=q.name||q.group||q});
-      if(pick)p.setQuality(pick);
-    }catch(e){}
-  });
+  var wd=null;
   function goOffline(){
     if(cd.off)return;
+    clearTimeout(wd);
     cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
     updateCount();applyFilter();stampNow();
     setTimeout(function(){if(cd.off===true)showVod(s,cd)},4000);
   }
-  p.addEventListener(Twitch.Player.OFFLINE,goOffline);
-  p.addEventListener(Twitch.Player.ENDED,goOffline);
+  function build(){
+    var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
+    cd.player=p;cd.playing=false;var qset=false;
+    p.addEventListener(Twitch.Player.ONLINE,function(){
+      if(liveSet[s.l]&&!cd.rebuilding)return;
+      cd.rebuilding=false;
+      liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
+      updateCount();applyFilter();stampNow();
+      if(auto.checked&&(cd.autoed||playingCount()<MAXPLAY)){cd.autoed=true;p.setMuted(true);p.play()}
+      clearTimeout(wd);
+      if(!cd.retried&&cd.autoed)wd=setTimeout(function(){if(!cd.playing&&cd.off===false){cd.retried=true;rebuild()}},25000);
+    });
+    p.addEventListener(Twitch.Player.PLAYING,function(){
+      cd.playing=true;clearTimeout(wd);
+      if(qset)return;qset=true;
+      try{
+        var qs=p.getQualities()||[],pick=null;
+        qs.forEach(function(q){var n=String(q.name||q.group||q);if(!pick&&/480|360/.test(n))pick=q.name||q.group||q});
+        if(pick)p.setQuality(pick);
+      }catch(e){}
+    });
+    p.addEventListener(Twitch.Player.OFFLINE,goOffline);
+    p.addEventListener(Twitch.Player.ENDED,goOffline);
+  }
+  function rebuild(){
+    clearTimeout(wd);cd.rebuilding=true;
+    var box=document.getElementById("p-"+s.l);box.innerHTML="";
+    build();
+  }
+  el.querySelector(".rl").addEventListener("click",function(){cd.retried=false;rebuild()});
+  build();
 }
 
 function removeStreamer(l){
