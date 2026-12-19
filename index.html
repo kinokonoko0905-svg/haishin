@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>配信チェッカー</title>
 <style>
-:root{--bg:#f3f1f5;--surface:#fff;--fg:#1b1822;--muted:#6c6678;--line:#ddd8e4;--accent:#6a3fd6;--live:#e0243a;--off:#8b8597}
-@media (prefers-color-scheme:dark){:root{--bg:#121019;--surface:#1b1826;--fg:#ece8f4;--muted:#9a93ab;--line:#2f2a3d;--accent:#a68bff;--live:#ff4d63;--off:#6f6980;color-scheme:dark}}
+:root{--bg:#fff;--surface:#fff;--fg:#000;--muted:#666;--line:#d9d9d9;--accent:#ff2d2d;--live:#ff2d2d;--off:#bdbdbd;--btn:#000;--btnfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#0b0b0b;--fg:#fff;--muted:#9a9a9a;--line:#2a2a2a;--accent:#ff4444;--live:#ff4444;--off:#4a4a4a;--btn:#fff;--btnfg:#000;color-scheme:dark}}
 *{box-sizing:border-box}
+input[type=checkbox]{accent-color:var(--fg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:6px}
 h1{font-size:1rem;margin:0}
 .sub{color:var(--muted);margin:0}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px;min-height:30px}
 label{display:flex;gap:5px;align-items:center;cursor:pointer;font-size:.85rem}
 button{font:inherit;font-size:.85rem;cursor:pointer}
-.btn{font-weight:700;background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:3px 12px}
-.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn{font-weight:700;background:var(--btn);color:var(--btnfg);border:0;border-radius:0;padding:3px 12px}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--fg)}
 .editbox{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
 body.edit .editbox{display:flex}
 .editbox input{font:inherit;font-size:.9rem;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 180px}
@@ -24,17 +25,17 @@ body.edit .editbox{display:flex}
 .linkrow{flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
 .linkrow .msg{word-break:break-all}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--off);border-radius:4px;overflow:hidden;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--off);border-radius:0;overflow:hidden;min-width:0}
 .card.live{border-top-color:var(--live)}
 .card.hide{display:none}
 .screen{position:relative;aspect-ratio:16/9;max-height:calc((100dvh - 86px)/2);background:#000}
 .screen iframe,.screen .ph{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ph{display:flex;align-items:center;justify-content:center;color:#cfc9dc;font-weight:700;background:#17141f}
+.ph{display:flex;align-items:center;justify-content:center;color:#bbb;font-weight:700;background:#111}
 .info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;font-size:.85rem}
 .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .pill{font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .live .pill{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
-.info a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.info a{color:var(--fg);font-weight:600;text-decoration:underline;white-space:nowrap}
 .del{display:none;background:transparent;color:var(--live);border:1px solid var(--live);border-radius:6px;padding:1px 8px;white-space:nowrap}
 body.edit .del{display:inline-block}
 .foot{margin:6px 0 0;color:var(--muted);font-size:.8rem}
