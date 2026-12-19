@@ -24,11 +24,11 @@ body.edit .editbox{display:flex}
 .msg.err{color:var(--live)}
 .linkrow{flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
 .linkrow .msg{word-break:break-all}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:6px}
 .card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--off);border-radius:0;overflow:hidden;min-width:0}
 .card.live{border-top-color:var(--live)}
 .card.hide{display:none}
-.screen{position:relative;aspect-ratio:16/9;max-height:calc((100dvh - 86px)/2);background:#000}
+.screen{position:relative;width:100%;aspect-ratio:16/9;min-height:300px;max-height:calc((100dvh - 86px)/2);background:#000}
 .screen iframe,.screen .ph{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ph{display:flex;align-items:center;justify-content:center;color:#bbb;font-weight:700;background:#111}
 .info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;font-size:.85rem}
@@ -158,8 +158,6 @@ function updateLinkUI(){
   if(parent){document.querySelector(".foot").textContent=linked?"":"配信していない人の前回の配信を出すには、「編集」からTwitch連携を設定してください。"}
 }
 
-var MAXPLAY=4;
-function playingCount(){var n=0;Object.keys(cards).forEach(function(l){if(cards[l].autoed&&liveSet[l])n++});return n}
 function stampNow(){
   var d=new Date();
   stampEl.textContent="最終確認 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
@@ -192,44 +190,30 @@ function createCard(s){
   });
 
   if(!parent||typeof Twitch==="undefined")return;
-  var wd=null;
   function goOffline(){
     if(cd.off)return;
-    clearTimeout(wd);
     cd.off=true;delete liveSet[s.l];cd.el.classList.remove("live");cd.pill.textContent="配信なし";
     updateCount();applyFilter();stampNow();
     setTimeout(function(){if(cd.off===true)showVod(s,cd)},4000);
   }
   function build(){
-    var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:false,muted:true});
-    cd.player=p;cd.playing=false;var qset=false;
+    var p=new Twitch.Player("p-"+s.l,{channel:s.l,parent:[parent],width:"100%",height:"100%",autoplay:auto.checked,muted:true});
+    cd.player=p;
     p.addEventListener(Twitch.Player.ONLINE,function(){
       if(liveSet[s.l]&&!cd.rebuilding)return;
       cd.rebuilding=false;
       liveSet[s.l]=1;cd.off=false;cd.el.classList.add("live");cd.pill.textContent="配信中";
       updateCount();applyFilter();stampNow();
-      if(auto.checked&&(cd.autoed||playingCount()<MAXPLAY)){cd.autoed=true;p.setMuted(true);p.play()}
-      clearTimeout(wd);
-      if(!cd.retried&&cd.autoed)wd=setTimeout(function(){if(!cd.playing&&cd.off===false){cd.retried=true;rebuild()}},25000);
-    });
-    p.addEventListener(Twitch.Player.PLAYING,function(){
-      cd.playing=true;clearTimeout(wd);
-      if(qset)return;qset=true;
-      try{
-        var qs=p.getQualities()||[],pick=null;
-        qs.forEach(function(q){var n=String(q.name||q.group||q);if(!pick&&/480|360/.test(n))pick=q.name||q.group||q});
-        if(pick)p.setQuality(pick);
-      }catch(e){}
     });
     p.addEventListener(Twitch.Player.OFFLINE,goOffline);
     p.addEventListener(Twitch.Player.ENDED,goOffline);
   }
   function rebuild(){
-    clearTimeout(wd);cd.rebuilding=true;
+    cd.rebuilding=true;
     var box=document.getElementById("p-"+s.l);box.innerHTML="";
     build();
   }
-  el.querySelector(".rl").addEventListener("click",function(){cd.retried=false;rebuild()});
+  el.querySelector(".rl").addEventListener("click",rebuild);
   build();
 }
 
@@ -298,7 +282,7 @@ resetBtn.addEventListener("click",function(){
 });
 onlyLive.addEventListener("change",applyFilter);
 auto.addEventListener("change",function(){
-  Object.keys(liveSet).forEach(function(l){var p=cards[l]&&cards[l].player;if(!p)return;if(auto.checked){if(playingCount()<MAXPLAY){cards[l].autoed=true;p.setMuted(true);p.play()}}else{cards[l].autoed=false;p.pause()}});
+  Object.keys(liveSet).forEach(function(l){var p=cards[l]&&cards[l].player;if(!p)return;try{if(auto.checked){p.setMuted(true);p.play()}else{p.pause()}}catch(e){}});
 });
 document.getElementById("refresh").addEventListener("click",function(){location.reload()});
 var hiddenAt=0;
